@@ -2,7 +2,7 @@
   "name": "bigdata-crud",
   "version": "1.0.0",
   "private": true,
-  "description": "مشروع مادة Big Data — بيدج واحدة فيها CRUD كامل (عرض/إضافة/تعديل/مسح) بـ Express و MongoDB driver",
+  "description": "Big Data course project - a single page with full CRUD (read, create, update, delete) built with Express and the MongoDB driver",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

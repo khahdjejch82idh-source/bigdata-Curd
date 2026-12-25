@@ -1,7 +1,7 @@
 // ============================================================
-//  db.js — التوصيل بقاعدة البيانات MongoDB
-//  بنستخدم الـ driver الرسمي (mongodb) مش mongoose زي ما الدكتور طلب.
-//  الملف ده هو المكان الوحيد اللي بيعرف فيه المشروع إزاي يوصل للداتابيز.
+//  db.js - MongoDB connection
+//  Uses the official mongodb driver (not mongoose), as required.
+//  This is the only file that knows how to reach the database.
 // ============================================================
 
 const { MongoClient } = require('mongodb');
@@ -9,21 +9,21 @@ const { MongoClient } = require('mongodb');
 let client = null;
 let db = null;
 
-const DEFAULT_DB_NAME = 'bigdata_crud';
+const DEFAULT_DB_NAME = 'bigdata';
 const BOOKS_COLLECTION = 'books';
 
-// بنقرا العنوان من ملف .env — لو مش موجود بنوقف برسالة واضحة
+// Read the connection string from .env - stop with a clear message if missing
 function getUri() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error(
-      'MONGODB_URI مش موجود. اعمل ملف .env (انسخ .env.example) وحط فيه عنوان الداتابيز'
+      'MONGODB_URI is missing. Create a .env file (copy .env.example) and set your connection string'
     );
   }
   return uri;
 }
 
-// التوصيل بالداتابيز (بتتنادى مرة واحدة عند تشغيل السيرفر)
+// Connect to the database (called once when the server starts)
 async function connectToDatabase(uri = getUri()) {
   if (db) return db;
 
@@ -32,30 +32,30 @@ async function connectToDatabase(uri = getUri()) {
 
   db = client.db(process.env.DB_NAME || DEFAULT_DB_NAME);
 
-  // ping عشان نتأكد إن التوصيل شغال فعلاً
+  // ping to make sure the connection actually works
   await db.command({ ping: 1 });
 
-  // فهرس على العنوان — بيخلّي البحث أسرع (مش شرط بس حلو يبان في الشغل)
+  // Index on title - makes search faster (not required, but good practice)
   await db.collection(BOOKS_COLLECTION).createIndex({ title: 1 });
 
-  console.log(`✅ متوصل بـ MongoDB — الداتابيز: ${db.databaseName}`);
+  console.log(`Connected to MongoDB - database: ${db.databaseName}`);
   return db;
 }
 
-// أي مكان في المشروع عايز الداتابيز ينده الدالة دي
+// Any part of the project that needs the database calls this
 function getDb() {
   if (!db) {
-    throw new Error('الداتابيز لسه مش متوصلة — نادي connectToDatabase() الأول');
+    throw new Error('Database is not connected yet - call connectToDatabase() first');
   }
   return db;
 }
 
-// الكولكشن اللي فيها الكتب
+// The collection that holds the books
 function getBooksCollection() {
   return getDb().collection(BOOKS_COLLECTION);
 }
 
-// قفل التوصيل (بيستخدم في آخر الاختبارات أو لما السيرفر يقف)
+// Close the connection (used at the end of the tests and on shutdown)
 async function closeDatabase() {
   if (client) {
     await client.close();

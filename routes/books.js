@@ -1,10 +1,10 @@
 // ============================================================
-//  routes/books.js — كل عمليات الـ CRUD على الكتب
-//  GET    /api/books      → عرض كل الكتب (وفيه بحث ?q=)
-//  GET    /api/books/:id  → كتاب واحد
-//  POST   /api/books      → إضافة كتاب جديد
-//  PATCH  /api/books/:id  → تعديل كتاب
-//  DELETE /api/books/:id  → مسح كتاب
+//  routes/books.js - all CRUD operations on books
+//  GET    /api/books      -> list every book (supports ?q= search)
+//  GET    /api/books/:id  -> a single book
+//  POST   /api/books      -> create a book
+//  PATCH  /api/books/:id  -> update a book
+//  DELETE /api/books/:id  -> delete a book
 // ============================================================
 
 const express = require('express');
@@ -13,42 +13,42 @@ const { getBooksCollection } = require('../db');
 
 const router = express.Router();
 
-// الـ ObjectId لازم يكون 24 حرف hex — أي حاجة تانية معناها ID غلط
+// An ObjectId must be 24 hex characters - anything else means a bad ID
 const ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
-// قواعد الحقول: النوع، هل مطلوب، والحد الأدنى/الأعلى
+// Field rules: type, required flag, min/max values
 const FIELDS = {
-  title: { label: 'العنوان', type: 'string', required: true, maxLength: 300 },
-  author: { label: 'المؤلف', type: 'string', required: true, maxLength: 200 },
-  publisher: { label: 'الناشر', type: 'string', maxLength: 200 },
-  category: { label: 'التصنيف', type: 'string', maxLength: 100 },
-  year: { label: 'سنة النشر', type: 'int', min: 1000, max: 2100 },
-  pages: { label: 'عدد الصفحات', type: 'int', min: 1, max: 20000 },
+  title: { label: 'Title', type: 'string', required: true, maxLength: 300 },
+  author: { label: 'Author', type: 'string', required: true, maxLength: 200 },
+  publisher: { label: 'Publisher', type: 'string', maxLength: 200 },
+  category: { label: 'Category', type: 'string', maxLength: 100 },
+  year: { label: 'Year', type: 'int', min: 1000, max: 2100 },
+  pages: { label: 'Pages', type: 'int', min: 1, max: 20000 },
 };
 
-// بنلف أي دالة async في try/catch أوتوماتيك عشان أي إيرور يوصل لمعالج الإيرورز
+// Wrap async handlers so any error reaches the central error handler
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-// نهرب أي رموز خاصة قبل ما نستخدم النص في بحث regex
+// Escape regex special characters before using user text in a search
 function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// فحص البيانات اللي جاية من الفورم
-// partial = true معناها تعديل (مش لازم كل الحقول موجودة)
+// Validate the data coming from the form.
+// partial = true means an update, where not every field has to be present.
 function validateBody(body, { partial = false } = {}) {
   const errors = [];
   const data = {};
 
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { data, errors: ['البيانات اللي جاية لازم تكون JSON object'] };
+    return { data, errors: ['Request body must be a JSON object'] };
   }
 
   for (const [field, rule] of Object.entries(FIELDS)) {
     const provided = Object.prototype.hasOwnProperty.call(body, field);
 
     if (!provided) {
-      if (!partial && rule.required) errors.push(`${rule.label} مطلوب`);
+      if (!partial && rule.required) errors.push(`${rule.label} is required`);
       continue;
     }
 
@@ -57,44 +57,44 @@ function validateBody(body, { partial = false } = {}) {
     if (rule.type === 'string') {
       if (raw === null || raw === undefined) {
         if (!rule.required) continue;
-        errors.push(`${rule.label} مطلوب`);
+        errors.push(`${rule.label} is required`);
         continue;
       }
       if (typeof raw !== 'string') {
-        errors.push(`${rule.label} لازم يكون نص`);
+        errors.push(`${rule.label} must be text`);
         continue;
       }
       const value = raw.trim();
       if (rule.required && !value) {
-        errors.push(`${rule.label} مطلوب`);
+        errors.push(`${rule.label} is required`);
         continue;
       }
       if (rule.maxLength && value.length > rule.maxLength) {
-        errors.push(`${rule.label} طويل أوي (أقصى ${rule.maxLength} حرف)`);
+        errors.push(`${rule.label} is too long (max ${rule.maxLength} characters)`);
         continue;
       }
       data[field] = value;
       continue;
     }
 
-    // الحقول الرقمية (سنة النشر / عدد الصفحات)
+    // Numeric fields (year / pages)
     if (raw === '' || raw === null) {
       if (rule.required) {
-        errors.push(`${rule.label} مطلوب`);
+        errors.push(`${rule.label} is required`);
       }
       continue;
     }
     const num = typeof raw === 'number' ? raw : Number(String(raw).trim());
     if (!Number.isFinite(num) || !Number.isInteger(num)) {
-      errors.push(`${rule.label} لازم يكون رقم صحيح`);
+      errors.push(`${rule.label} must be a whole number`);
       continue;
     }
     if (rule.min !== undefined && num < rule.min) {
-      errors.push(`${rule.label} لازم يكون ${rule.min} أو أكبر`);
+      errors.push(`${rule.label} must be ${rule.min} or greater`);
       continue;
     }
     if (rule.max !== undefined && num > rule.max) {
-      errors.push(`${rule.label} لازم يكون ${rule.max} أو أقل`);
+      errors.push(`${rule.label} must be ${rule.max} or less`);
       continue;
     }
     data[field] = num;
@@ -104,8 +104,8 @@ function validateBody(body, { partial = false } = {}) {
 }
 
 // ------------------------------------------------------------------
-// 1) عرض كل الكتب   GET /api/books
-//    ?q= للبحث في العنوان/المؤلف/الناشر/التصنيف   ?limit= عدد النتائج
+// 1) List books   GET /api/books
+//    ?q= searches title/author/publisher/category   ?limit= max rows
 // ------------------------------------------------------------------
 router.get(
   '/',
@@ -134,7 +134,7 @@ router.get(
 );
 
 // ------------------------------------------------------------------
-// 2) كتاب واحد   GET /api/books/:id
+// 2) Single book   GET /api/books/:id
 // ------------------------------------------------------------------
 router.get(
   '/:id',
@@ -142,13 +142,13 @@ router.get(
     const { id } = req.params;
 
     if (!ID_PATTERN.test(id)) {
-      return res.status(400).json({ error: 'ID غير صالح — لازم يكون 24 حرف hex' });
+      return res.status(400).json({ error: 'Invalid ID - it must be 24 hex characters' });
     }
 
     const book = await getBooksCollection().findOne({ _id: new ObjectId(id) });
 
     if (!book) {
-      return res.status(404).json({ error: 'الكتاب مش موجود' });
+      return res.status(404).json({ error: 'Book not found' });
     }
 
     res.json(book);
@@ -156,7 +156,7 @@ router.get(
 );
 
 // ------------------------------------------------------------------
-// 3) إضافة كتاب   POST /api/books
+// 3) Create a book   POST /api/books
 // ------------------------------------------------------------------
 router.post(
   '/',
@@ -164,7 +164,7 @@ router.post(
     const { data, errors } = validateBody(req.body);
 
     if (errors.length) {
-      return res.status(400).json({ error: 'بيانات ناقصة أو غلط', details: errors });
+      return res.status(400).json({ error: 'Missing or invalid fields', details: errors });
     }
 
     const now = new Date();
@@ -178,7 +178,7 @@ router.post(
 );
 
 // ------------------------------------------------------------------
-// 4) تعديل كتاب   PATCH /api/books/:id
+// 4) Update a book   PATCH /api/books/:id
 // ------------------------------------------------------------------
 router.patch(
   '/:id',
@@ -186,17 +186,17 @@ router.patch(
     const { id } = req.params;
 
     if (!ID_PATTERN.test(id)) {
-      return res.status(400).json({ error: 'ID غير صالح — لازم يكون 24 حرف hex' });
+      return res.status(400).json({ error: 'Invalid ID - it must be 24 hex characters' });
     }
 
     const { data, errors } = validateBody(req.body, { partial: true });
 
     if (errors.length) {
-      return res.status(400).json({ error: 'بيانات غلط', details: errors });
+      return res.status(400).json({ error: 'Invalid fields', details: errors });
     }
 
     if (Object.keys(data).length === 0) {
-      return res.status(400).json({ error: 'مفيش أي حقل صالح للتعديل' });
+      return res.status(400).json({ error: 'No valid field to update' });
     }
 
     const updated = await getBooksCollection().findOneAndUpdate(
@@ -206,7 +206,7 @@ router.patch(
     );
 
     if (!updated) {
-      return res.status(404).json({ error: 'الكتاب مش موجود' });
+      return res.status(404).json({ error: 'Book not found' });
     }
 
     res.json(updated);
@@ -214,7 +214,7 @@ router.patch(
 );
 
 // ------------------------------------------------------------------
-// 5) مسح كتاب   DELETE /api/books/:id
+// 5) Delete a book   DELETE /api/books/:id
 // ------------------------------------------------------------------
 router.delete(
   '/:id',
@@ -222,13 +222,13 @@ router.delete(
     const { id } = req.params;
 
     if (!ID_PATTERN.test(id)) {
-      return res.status(400).json({ error: 'ID غير صالح — لازم يكون 24 حرف hex' });
+      return res.status(400).json({ error: 'Invalid ID - it must be 24 hex characters' });
     }
 
     const deleted = await getBooksCollection().findOneAndDelete({ _id: new ObjectId(id) });
 
     if (!deleted) {
-      return res.status(404).json({ error: 'الكتاب مش موجود' });
+      return res.status(404).json({ error: 'Book not found' });
     }
 
     res.json({ deleted: true, book: deleted });

@@ -1,11 +1,11 @@
 // ============================================================
-//  server.js — نقطة تشغيل المشروع
-//  بيعمل إيه؟
-//   1. يقرا الإعدادات من ملف .env
-//   2. يوصّل بـ MongoDB
-//   3. يشغّل Express ويقدّم البيدج من فولدر public
-//   4. يفتح راوتس الـ API تحت /api/books
-//  التشغيل:  npm start   وبعدين افتح http://localhost:3000
+//  server.js - application entry point
+//  What it does:
+//   1. Loads settings from .env
+//   2. Connects to MongoDB
+//   3. Starts Express and serves the page from the public folder
+//   4. Mounts the books API under /api/books
+//  Run:  npm start   then open http://localhost:3000
 // ============================================================
 
 require('dotenv').config();
@@ -19,13 +19,13 @@ const booksRouter = require('./routes/books');
 function createApp() {
   const app = express();
 
-  // 1) نفهم جسم الطلبات اللي جاية JSON
+  // 1) Parse JSON request bodies
   app.use(express.json());
 
-  // 2) البيدج والملفات الثابتة من فولدر public
+  // 2) Serve the page and static files from the public folder
   app.use(express.static(path.join(__dirname, 'public')));
 
-  // 3) فحص سريع: السيرفر والداتابيز شغالين؟
+  // 3) Quick health check: are the server and the database up?
   app.get('/api/health', async (req, res, next) => {
     try {
       await getDb().command({ ping: 1 });
@@ -35,40 +35,40 @@ function createApp() {
     }
   });
 
-  // 4) راوتس الكتب (CRUD)
+  // 4) Books routes (CRUD)
   app.use('/api/books', booksRouter);
 
-  // 5) أي راوت API مش موجود → 404
+  // 5) Any unknown API route -> 404
   app.use('/api', (req, res) => {
-    res.status(404).json({ error: 'الراوت مش موجود', path: req.originalUrl });
+    res.status(404).json({ error: 'Route not found', path: req.originalUrl });
   });
 
-  // 6) أي لينك تاني يفتح البيدج
+  // 6) Any other path opens the page
   app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
 
-  // 7) معالج الإيرورز المركزي — أي إيرور في أي راوت بيوصل هنا
+  // 7) Central error handler - every error from any route lands here
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    // لو جسم الطلب JSON مكسور
+    // Malformed JSON body
     if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ error: 'جسم الطلب مش JSON صالح' });
+      return res.status(400).json({ error: 'Request body is not valid JSON' });
     }
 
-    // لو فيه مفتاح مكرر في الداتابيز
+    // Duplicate key in the database
     if (err.code === 11000) {
-      return res.status(409).json({ error: 'فيه عنصر بنفس القيمة موجود بالفعل' });
+      return res.status(409).json({ error: 'An entry with the same value already exists' });
     }
 
-    console.error('❌ إيرور:', err);
-    res.status(500).json({ error: 'حصل خطأ في السيرفر', details: err.message });
+    console.error('Error:', err);
+    res.status(500).json({ error: 'Internal server error', details: err.message });
   });
 
   return app;
 }
 
-// تشغيل السيرفر — بترجع { server, port }
+// Start the server - returns { server, port }
 async function start(portOverride) {
   await connectToDatabase();
 
@@ -79,9 +79,9 @@ async function start(portOverride) {
   return new Promise((resolve, reject) => {
     const server = app.listen(wantedPort, () => {
       const port = server.address().port;
-      console.log(`✅ السيرفر شغال على http://localhost:${port}`);
-      console.log(`   البيدج:  http://localhost:${port}`);
-      console.log(`   الـ API: http://localhost:${port}/api/books`);
+      console.log(`Server running on http://localhost:${port}`);
+      console.log(`  Page:  http://localhost:${port}`);
+      console.log(`  API:   http://localhost:${port}/api/books`);
       resolve({ server, port, app });
     });
 
@@ -89,7 +89,7 @@ async function start(portOverride) {
   });
 }
 
-// قفل السيرفر والداتابيز
+// Close the server and the database connection
 async function stop(handle) {
   if (handle && handle.server) {
     await new Promise((resolve) => handle.server.close(resolve));
@@ -97,14 +97,14 @@ async function stop(handle) {
   await closeDatabase();
 }
 
-// لو الملف ده هو اللي اتشغّل مباشرة (node server.js) → شغّل السيرفر
+// If this file is run directly (node server.js) -> start the server
 if (require.main === module) {
   start().catch((err) => {
-    console.error('❌ السيرفر وقف:', err.message);
+    console.error('Server stopped:', err.message);
     if (/MONGODB_URI/.test(err.message)) {
-      console.error('   اعمل ملف .env فيه MONGODB_URI (شوف ملف .env.example)');
+      console.error('  Create a .env file with MONGODB_URI in it (see .env.example)');
     } else {
-      console.error('   اتأكد إن MongoDB شغال على جهازك (mongod) أو إن رابط Atlas صح.');
+      console.error('  Make sure MongoDB is running (mongod) or that your Atlas URI is correct.');
     }
     process.exit(1);
   });

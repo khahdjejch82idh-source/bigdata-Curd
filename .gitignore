@@ -1,4 +1,4 @@
-# الحاجات اللي مش بتترفع على GitHub
+# Files that should not be committed to GitHub
 node_modules/
 .env
 *.log

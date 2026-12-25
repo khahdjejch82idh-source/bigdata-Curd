@@ -1,75 +1,81 @@
-# مشروع مادة Big Data — بيدج CRUD كاملة بـ Node + Express + MongoDB
+# Big Data Project - Full CRUD Page with Node, Express and MongoDB
 
-المشروع ده بيدج واحدة بسيطة فيها **CRUD كامل** (عرض · إضافة · تعديل · مسح) مربوطة بـ **MongoDB**،
-والداتا بتتغير فعليًا جوه الداتابيز، مش في الذاكرة ولا في ملف.
+One simple page with full **CRUD** (read, create, update, delete) connected to **MongoDB**, where the data
+actually changes inside the database - not in memory and not in a file.
 
-اتعمل بنظام التاسكات المتصلة: كل تاسك بيبني على اللي قبله لحد ما طلعنا بالبيدج النهائية.
+The project was built as connected tasks: each task builds on the one before it, ending with the final page.
 
 ---
 
-## 1) المتطلبات (الحاجات اللي لازم تكون على الجهاز)
+## 1) Requirements
 
-| الحاجة | إصدار مقترح | التأكد منها |
+| Requirement | Suggested version | How to check |
 |---|---|---|
-| Node.js | 18 أو أحدث | `node -v` |
-| npm | بييجي مع Node | `npm -v` |
-| MongoDB (Community Server) | 6 أو 7 | `mongod --version` |
+| Node.js | 18 or newer | `node -v` |
+| npm | ships with Node | `npm -v` |
+| MongoDB Community Server | 6 or 7 | `mongod --version` |
 
-**مهم:** MongoDB لازم يكون شغال في الخلفية، مش بس متسطّب. طريقة التأكد إنه شغال في القسم 5.
-
----
-
-## 2) إيه اللي كل تاسك عمله؟
-
-### تاسك 1 — تجهيز المشروع والتوصيل بـ MongoDB
-- فولدر المشروع + `package.json` فيه المكتبات المطلوبة: `express` و `mongodb` (الـ driver الرسمي، **مش mongoose**) و `dotenv`.
-- التوصيل بالداتابيز في ملف `db.js`: بيقرا العنوان من `.env`، بيعمل `ping` يتأكد إن التوصيل شغال، وبيعمل فهرس (index) على العنوان.
-- سيرفر Express في `server.js` بيشتغل على بورت 3000.
-- سكربت `seed.js` بيدخل بيانات مبدئية (6 كتب) في كولكشن `books`.
-
-### تاسك 2 — عرض الداتا في بيدج (GET)
-- البيدج `public/index.html` السيرفر بيفتحها على `http://localhost:3000`.
-- البيدج بتطلب الداتا من `GET /api/books` وبتعرضها في **جدول**: العنوان، المؤلف، الناشر، السنة، الصفحات، التصنيف.
-- فيه خانة بحث (`?q=`) بتدور في العنوان والمؤلف والناشر والتصنيف.
-- عدد الكتب بيظهر فوق في الشمال.
-
-### تاسك 3 — إضافة كتاب جديد (POST)
-- فورم في نفس البيدج (العنوان والمؤلف إجباريين، الباقي اختياري).
-- لما تدوس «حفظ الكتاب» البيدج بتبعت `POST /api/books` بجسم JSON، السيرفر بيدخّل في مونجو، والبيدج بتحدّث الجدول على طول من غير ما تعمل Refresh.
-- السيرفر بيفحص البيانات (حقول مطلوبة، سنة بين 1000 و2100، صفحات رقم صحيح موجب) وبيرجّع `400` مع تفاصيل الغلط لو فيه حاجة ناقصة.
-
-### تاسك 4 — تعديل ومسح + معالجة الإيرورز (PATCH / DELETE)
-- زرار **تعديل** في كل صف بيملا الفورم ببيانات الكتاب ويحوّل الزرار لـ «حفظ التعديل»، ولما تحفظ بيبعت `PATCH /api/books/:id` ويعدّل الحقول اللي اتغيرت بس.
-- زرار **مسح** بيسأل تأكيد الأول، وبعدين بيبعت `DELETE /api/books/:id`.
-- معالجة إيرورز:
-  - `ID` غلط (مش 24 حرف hex) → **400** «ID غير صالح».
-  - كتاب مش موجود (ID صح بس ممسوح) → **404** «الكتاب مش موجود».
-  - بيانات ناقصة أو غلط → **400** مع لستة الأخطاء.
-  - جسم JSON مكسور → **400**.
-  - راوت API مش موجود → **404**.
-  - أي إيرور غير متوقع في السيرفر → **500** برسالة واضحة.
+**Important:** MongoDB must be *running* in the background, not just installed. Section 5 shows how to check.
 
 ---
 
-## 3) الـ API بالتفصيل
+## 2) What each task does
 
-| الطريقة | المسار | بيعمل إيه | بيرجّع |
+### Task 1 - Project setup and MongoDB connection
+- Project folder + `package.json` with the required libraries: `express`, the official `mongodb` driver
+  (**not** mongoose) and `dotenv`.
+- Database connection in `db.js`: reads the URI from `.env`, sends a `ping` to prove the connection works,
+  and creates an index on the title.
+- Express server in `server.js`, running on port 3000.
+- `seed.js` inserts starter data (6 books) into the `books` collection.
+
+### Task 2 - Displaying the data on the page (GET)
+- The page `public/index.html` is served by the server at `http://localhost:3000`.
+- The page requests `GET /api/books` and renders the data in a **table**: title, author, publisher, year,
+  pages, category.
+- A search box (`?q=`) searches title, author, publisher and category.
+- The book count is shown at the top.
+
+### Task 3 - Adding a new book (POST)
+- A form on the same page (title and author required, the rest optional).
+- Pressing "Save book" sends `POST /api/books` with a JSON body; the server inserts into MongoDB and the
+  page refreshes the table immediately, without a manual reload.
+- The server validates the input (required fields, year between 1000 and 2100, pages a positive whole
+  number) and answers `400` with the list of problems when something is missing.
+
+### Task 4 - Update and delete, plus error handling (PATCH / DELETE)
+- The **Edit** button in each row fills the form with that book's data and switches the button to
+  "Save changes"; saving sends `PATCH /api/books/:id` and updates only the changed fields.
+- The **Delete** button asks for confirmation, then sends `DELETE /api/books/:id`.
+- Error handling:
+  - Bad `ID` (not 24 hex characters) -> **400** "Invalid ID".
+  - Book not found (valid ID, already deleted) -> **404** "Book not found".
+  - Missing or invalid fields -> **400** with the list of problems.
+  - Broken JSON body -> **400**.
+  - Unknown API route -> **404**.
+  - Any unexpected server error -> **500** with a clear message.
+
+---
+
+## 3) The API
+
+| Method | Path | What it does | Returns |
 |---|---|---|---|
-| GET | `/api/health` | يتأكد إن السيرفر والداتابيز شغالين | `{ ok: true, database: "bigdata" }` |
-| GET | `/api/books` | كل الكتب (وفيه `?q=` للبحث و `?limit=` للعدد) | `{ count, books: [...] }` |
-| GET | `/api/books/:id` | كتاب واحد | الكتاب |
-| POST | `/api/books` | إضافة كتاب | `201` + الكتاب بعد الإضافة |
-| PATCH | `/api/books/:id` | تعديل حقول محددة | الكتاب بعد التعديل |
-| DELETE | `/api/books/:id` | مسح كتاب | `{ deleted: true, book: {...} }` |
+| GET | `/api/health` | Checks that the server and database are up | `{ ok: true, database: "bigdata" }` |
+| GET | `/api/books` | All books (supports `?q=` search and `?limit=`) | `{ count, books: [...] }` |
+| GET | `/api/books/:id` | One book | the book |
+| POST | `/api/books` | Create a book | `201` + the created book |
+| PATCH | `/api/books/:id` | Update specific fields | the updated book |
+| DELETE | `/api/books/:id` | Delete a book | `{ deleted: true, book: {...} }` |
 
-شكل الكتاب في الداتابيز:
+A book document looks like this:
 
 ```json
 {
   "_id": "656e2b1c8f1b2c001234abcd",
-  "title": "مقدمة في علم البيانات الضخمة",
-  "author": "محمد سعيد",
-  "publisher": "دار النشر الجامعي",
+  "title": "Introduction to Big Data",
+  "author": "Mohamed Saeed",
+  "publisher": "University Press",
   "category": "Big Data",
   "year": 2022,
   "pages": 320,
@@ -80,50 +86,56 @@
 
 ---
 
-## 4) شرح كل ملف ووظيفته
+## 4) Every file and what it does
 
 ```
 bigdata-crud/
-├── package.json          ← اسم المشروع + المكتبات + الأوامر (start / seed / test)
-├── .env.example          ← نموذج الإعدادات (تنسخه لـ .env وتعدّل لو احتجت)
-├── .gitignore            ← بيمنع رفع node_modules و .env على GitHub
-├── server.js             ← نقطة التشغيل: Express + الميدلوير + الراوتس + معالج الإيرورز
-├── db.js                 ← التوصيل بـ MongoDB (driver رسمي) + الكولكشن + قفل التوصيل
+├── package.json          <- project name, dependencies and scripts (start / seed / test)
+├── .env.example          <- settings template (copy it to .env and adjust if needed)
+├── .gitignore            <- keeps node_modules and .env out of GitHub
+├── server.js             <- entry point: Express + middleware + routes + error handler
+├── db.js                 <- MongoDB connection (official driver) + collection + close
 ├── routes/
-│   └── books.js          ← كل عمليات الـ CRUD + الفحص (validation) + إيرورز 400/404
+│   └── books.js          <- all CRUD operations + validation + 400/404 errors
 ├── public/
-│   └── index.html        ← البيدج الواحدة (HTML + CSS + JS في ملف واحد)
-├── seed.js               ← إدخال بيانات مبدئية (بينضّف الكولكشن الأول)
+│   └── index.html        <- the single page (HTML + CSS + JS in one file)
+├── seed.js               <- inserts starter data (clears the collection first)
 └── test/
-    └── e2e.js            ← اختبار كامل للمشروع (23 اختبار) من غير ما تحتاج مونجو متسطّب
+    └── e2e.js            <- full test suite (23 checks) that needs no local MongoDB
 ```
 
-- **`server.js`**: بيقرا `.env` بـ `dotenv`، بيعمل `express.json()` عشان يفهم جسم الطلبات، بيقدّم فولدر `public` كملفات ثابتة، وبيحط راوتس الكتب تحت `/api/books`، وفي الآخر معالج إيرورز مركزي بيحوّل أي إيرور لرد JSON واضح.
-- **`db.js`**: `MongoClient` واحد، بيفتح التوصيل مرة واحدة، وبيوفر `getBooksCollection()` لأي مكان في المشروع.
-- **`routes/books.js`**: الراوتس الخمسة. فيه دالة `validateBody` بتفحص الحقول، ودالة `wrap` بتمسك أي إيرور async وتبعته لمعالج الإيرورز بدل ما السيرفر يقع.
-- **`public/index.html`**: الفورم + الجدول + جافاسكريبت `fetch` لكل الأكشنز، مع رسائل نجاح/خطأ (toast) وتأكيد قبل المسح.
-- **`seed.js`**: `npm run seed` بيمسح الكتب القديمة ويدخل 6 كتب.
-- **`test/e2e.js`**: بيشغّل قاعدة بيانات مؤقتة في الرام (`mongodb-memory-server`) ويجرب كل الطلبات. **ده للاختبار بس** — الكود الأساسي بيقرا العنوان من `.env` وبس.
+- **`server.js`**: loads `.env` with `dotenv`, enables `express.json()` so JSON bodies are parsed, serves
+  the `public` folder as static files, mounts the books routes under `/api/books`, and ends with a central
+  error handler that turns any error into a clear JSON response.
+- **`db.js`**: one `MongoClient`, opens the connection once, and provides `getBooksCollection()` to the
+  rest of the project.
+- **`routes/books.js`**: the five routes. It contains `validateBody` for field checks and `wrap`, which
+  catches async errors and forwards them to the error handler instead of crashing the server.
+- **`public/index.html`**: the form, the table, and the `fetch` calls for every action, with success/error
+  toasts and a confirmation before deleting.
+- **`seed.js`**: `npm run seed` clears the old books and inserts 6 new ones.
+- **`test/e2e.js`**: starts a temporary in-memory database (`mongodb-memory-server`) and exercises every
+  request. **Testing only** - the application code reads its URI from `.env` and nothing else.
 
 ---
 
-## 5) التشغيل خطوة بخطوة على جهازك
+## 5) Running it on your machine, step by step
 
-### الخطوة 1: تثبيت المكتبات
-افتح Terminal / CMD جوه فولدر المشروع واكتب:
+### Step 1: Install the dependencies
+Open a terminal / CMD inside the project folder and run:
 
 ```bash
 npm install
 ```
 
-### الخطوة 2: ملف الإعدادات `.env`
-انسخ `.env.example` وسمّي النسخة `.env`:
+### Step 2: The `.env` file
+Copy `.env.example` and name the copy `.env`:
 
 - **Windows (CMD):** `copy .env.example .env`
 - **Windows (PowerShell):** `Copy-Item .env.example .env`
 - **Linux / macOS:** `cp .env.example .env`
 
-جواه لازم يكون:
+It must contain:
 
 ```
 MONGODB_URI=mongodb://127.0.0.1:27017/bigdata
@@ -131,21 +143,21 @@ DB_NAME=bigdata
 PORT=3000
 ```
 
-### الخطوة 3: تأكد إن MongoDB شغال
+### Step 3: Make sure MongoDB is running
 
 **Windows:**
 ```cmd
 sc query MongoDB
 ```
-لو `STATE` مش `RUNNING`، شغّله:
+If `STATE` is not `RUNNING`, start it:
 ```cmd
 net start MongoDB
 ```
-ولو الخدمة مش متسطّبة أصلاً، شغّل `mongod` بإيدك:
+If the service is not installed at all, run `mongod` yourself:
 ```cmd
 "C:\Program Files\MongoDB\Server\7.0\bin\mongod.exe" --dbpath "C:\data\db"
 ```
-(اعمل فولدر `C:\data\db` الأول لو مش موجود.)
+(Create the folder `C:\data\db` first if it does not exist.)
 
 **Linux (Ubuntu/Debian):**
 ```bash
@@ -158,59 +170,60 @@ sudo systemctl start mongod
 brew services start mongodb-community
 ```
 
-**اختبار سريع إنه شغال:** في Terminal تاني اكتب `mongosh` — لو دخل على `test>` يبقى تمام.
+**Quick check that it is up:** in a second terminal run `mongosh`. If you land on the `test>` prompt, it works.
 
-### الخطوة 4: إدخال البيانات المبدئية
+### Step 4: Insert the starter data
 ```bash
 npm run seed
 ```
-المفروض تشوف: `تم إدخال 6 كتاب في كولكشن "books"`.
+You should see: `Inserted 6 books into collection "books"`.
 
-### الخطوة 5: تشغيل السيرفر
+### Step 5: Start the server
 ```bash
 npm start
 ```
-هتلاقي:
+You should see:
 ```
-✅ متوصل بـ MongoDB — الداتابيز: bigdata
-✅ السيرفر شغال على http://localhost:3000
+Connected to MongoDB - database: bigdata
+Server running on http://localhost:3000
 ```
 
-### الخطوة 6: افتح البيدج
-افتح المتصفح على: **http://localhost:3000**
+### Step 6: Open the page
+Open your browser at **http://localhost:3000**
 
-هتلاقي الكتب الستة في الجدول. جرّب:
-1. ضيف كتاب جديد من الفورم → يظهر في الجدول على طول.
-2. دوس «تعديل» في أي صف → غيّر حاجة → «حفظ التعديل».
-3. دوس «مسح» → أكّد → الكتاب يختفي.
-4. ارجع لـ `mongosh` واكتب:
+You should see the six books in the table. Then try:
+1. Add a new book from the form -> it appears in the table right away.
+2. Press "Edit" on any row -> change something -> "Save changes".
+3. Press "Delete" -> confirm -> the book disappears.
+4. Go back to `mongosh` and run:
    ```js
    use bigdata
    db.books.find().pretty()
    ```
-   هتلاقي التغييرات موجودة في الداتابيز نفسها — ده اللي بيثبت إن الـ CRUD مربوط بـ MongoDB فعلاً.
+   The changes are in the database itself - that is the proof the CRUD is really wired to MongoDB.
 
-### (اختياري) تشغيل الاختبارات
+### (Optional) Run the tests
 ```bash
 npm test
 ```
-بيشتغل من غير MongoDB متسطّب (بينزّل قاعدة مؤقتة أول مرة)، والمفروض يطلع: `23 اختبار نجح، 0 فشل`.
+It works without MongoDB installed (it downloads a temporary database the first time) and should print:
+`Result: 23 passed, 0 failed`.
 
 ---
 
-## 6) رفع المشروع على GitHub
+## 6) Uploading the project to GitHub
 
-عندك حساب GitHub بالفعل، فمحتاج بس تعمل Repository جديد وترفع عليه.
+You already have a GitHub account, so you only need a new repository and a push.
 
-### أ) اعمل Repository جديد
-1. افتح https://github.com/new
-2. اسم الريبو: `bigdata-crud`
-3. اختاره **Public** (أو Private لو الدكتور بيقبل — بس Public أسهل في التسليم).
-4. **متعملش** علامة على "Add a README" ولا ".gitignore" (المشروع عندك فيه الملفات دي).
-5. دوس **Create repository**.
+### a) Create a new repository
+1. Open https://github.com/new
+2. Repository name: `bigdata-crud`
+3. Choose **Public** (or Private if your instructor accepts it - Public is simpler to submit).
+4. Do **not** tick "Add a README" or ".gitignore" (the project already has them).
+5. Press **Create repository**.
 
-### ب) ارفع المشروع من جهازك
-جوه فولدر المشروع:
+### b) Push the project from your machine
+Inside the project folder:
 
 ```bash
 git init
@@ -221,52 +234,56 @@ git remote add origin https://github.com/USERNAME/bigdata-crud.git
 git push -u origin main
 ```
 
-بدّل `USERNAME` باسم المستخدم بتاعك على GitHub (بيظهر في الرابط اللي GitHub بيوريك بعد ما تعمل الريبو).
+Replace `USERNAME` with your GitHub username (it is visible in the URL GitHub shows you after creating the
+repository).
 
-لو طلب منك تسجيل دخول: من Windows بيطلعلك نافذة تسجيل من المتصفح — سجّل عادي.
-ولو ظهرت مشكلة إن `origin` موجود بالفعل، اكتب:
+If Git asks you to sign in: on Windows a browser window usually opens - sign in normally.
+If Git says `origin` already exists, run:
 ```bash
 git remote set-url origin https://github.com/USERNAME/bigdata-crud.git
 ```
 
-### ج) حاجات مهمة قبل الرفع
-- ملف `.gitignore` جاهز وبيمنع رفع `node_modules/` و `.env` — **متشيلهوش**، الـ `node_modules` حجمه كبير ومش المفروض يترفع، و `.env` فيه إعداداتك.
-- اللي هيرفع فعلاً: الكود + `package.json` + `package-lock.json` + `.env.example` + `README.md` + `public/` + `routes/` + `test/`.
-- أي حد ياخد المشروع بيعمل `npm install` وبعدها `cp .env.example .env` وبيشتغل عنده.
-- بعد الرفع اتأكد إن الصفحة الرئيسية للريبو فيها الملفات، وإن فولدر `node_modules` **مش** موجود.
+### c) Before you push
+- `.gitignore` is already in place and keeps `node_modules/` and `.env` out - **do not remove it**.
+  `node_modules` is huge and should not be committed, and `.env` holds your own settings.
+- What actually gets pushed: the code + `package.json` + `package-lock.json` + `.env.example` +
+  `README.md` + `public/` + `routes/` + `test/`.
+- Anyone who clones the project runs `npm install`, then `cp .env.example .env`, and it works on their machine.
+- After pushing, check the repository page: the files are there and the `node_modules` folder is **not**.
 
-### د) تحديث المشروع بعد أي تعديل
+### d) Updating the project later
 ```bash
 git add .
-git commit -m "وصف التعديل"
+git commit -m "describe the change"
 git push
 ```
 
-### هـ) التسليم على المنصة
-1. خد لينك الريبو من المتصفح (شكله: `https://github.com/USERNAME/bigdata-crud`).
-2. لو المنصة بتطلب ملف: اعمل `Code → Download ZIP` من صفحة الريبو وارفع الـ ZIP.
-3. لو بتطلب لينك: حط لينك الريبو + اتأكد إنه بيفتح من غير تسجيل دخول (لو Public).
-4. لو المنصة بتطلب تشغيل: ارفع ZIP المشروع **من غير** `node_modules` و `.env` (زي ما هو في الـ ZIP اللي عملناه).
+### e) Submitting on the course platform
+1. Copy the repository link from the browser (it looks like `https://github.com/USERNAME/bigdata-crud`).
+2. If the platform asks for a file: use `Code -> Download ZIP` on the repository page and upload that ZIP.
+3. If it asks for a link: paste the repository link and make sure it opens without signing in (when Public).
+4. If it asks for the runnable project: upload the project ZIP **without** `node_modules` and `.env`
+   (that is exactly how the ZIP we produced is packaged).
 
 ---
 
-## 7) مشاكل شائعة وحلولها
+## 7) Common problems and fixes
 
-| المشكلة | السبب | الحل |
+| Problem | Cause | Fix |
 |---|---|---|
-| `MongooseError` / `MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017` | MongoDB مش شغال | شغّل خدمة MongoDB (الخطوة 3) |
-| `MONGODB_URI مش موجود` | ملف `.env` مش موجود أو اسمه غلط | انسخ `.env.example` لـ `.env` |
-| `EADDRINUSE: port 3000` | بورت 3000 مشغول | غيّر `PORT=3001` في `.env` وافتح `localhost:3001` |
-| البيدج فاضية / «مش قادر أجيب البيانات» | السيرفر مش شغال أو وقف | شوف نافذة الـ Terminal فيها إيه، وشغّل `npm start` تاني |
-| `Cannot find module 'express'` | نسيت `npm install` | `npm install` |
-| الجدول فاضي بعد التشغيل | مفيش بيانات | `npm run seed` |
-| `npm run seed` بيقول 0 كتاب | اتشغل على داتابيز تانية | راجع `DB_NAME` في `.env` |
+| `MongoServerSelectionError: connect ECONNREFUSED 127.0.0.1:27017` | MongoDB is not running | Start the MongoDB service (Step 3) |
+| `MONGODB_URI is missing` | No `.env` file, or it has the wrong name | Copy `.env.example` to `.env` |
+| `EADDRINUSE: port 3000` | Port 3000 is taken | Set `PORT=3001` in `.env` and open `localhost:3001` |
+| Page is empty / "Could not load data" | The server is not running | Check the terminal window and run `npm start` again |
+| `Cannot find module 'express'` | Dependencies not installed | `npm install` |
+| Table is empty after starting | No data yet | `npm run seed` |
+| `npm run seed` says 0 books | It ran against a different database | Check `DB_NAME` in `.env` |
 
 ---
 
-## 8) ملاحظات للتقييم
+## 8) Notes for grading
 
-- المشروع بيستخدم **mongodb driver** الرسمي زي ما الدكتور طلب، مفيش mongoose.
-- كل تاسك من الأربعة ليه ملف/أجزاء واضحة تقدر تعرضها لوحدها (شوف القسم 2).
-- كل استجابة من الـ API بصيغة JSON، وكل الحالات (نجاح / غلط / مش موجود) ليها كود HTTP مناسب.
-- البيانات عربية بالكامل وبتتخزن وتترجع صح (UTF-8).
+- The project uses the official **mongodb driver**, as required - no mongoose.
+- Each of the four tasks maps to clear files/parts you can present on its own (see Section 2).
+- Every API response is JSON, and every case (success / bad input / not found) returns the right HTTP status.
+- The page is a single HTML file served by Express, so the "one simple page" requirement is met exactly.

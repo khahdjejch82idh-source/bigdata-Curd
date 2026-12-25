@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مشروع Big Data — إدارة الكتب (CRUD)</title>
+  <title>Big Data Project - Book Manager (CRUD)</title>
   <style>
     :root {
       --bg: #f4f1ec;
@@ -15,7 +15,6 @@
       --brand-dark: #245648;
       --danger: #b3392f;
       --danger-soft: #fdecea;
-      --ok-soft: #e8f5ee;
       --ok: #1f7a4d;
     }
 
@@ -25,7 +24,7 @@
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Segoe UI", "Tahoma", "Cairo", "Noto Naskh Arabic", Arial, sans-serif;
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
       font-size: 17px;
       line-height: 1.6;
     }
@@ -77,9 +76,6 @@
     .card h2 {
       font-size: 1.15rem;
       margin: 0 0 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     .grid {
@@ -136,6 +132,7 @@
       color: #fff;
     }
     .btn-primary:hover { background: var(--brand-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
 
     .btn-ghost {
       background: transparent;
@@ -186,7 +183,7 @@
 
     th, td {
       padding: 11px 12px;
-      text-align: right;
+      text-align: left;
       border-bottom: 1px solid var(--line);
       vertical-align: top;
     }
@@ -216,7 +213,7 @@
 
     .toast {
       position: fixed;
-      inset-inline-start: 50%;
+      left: 50%;
       transform: translateX(-50%);
       bottom: 24px;
       padding: 12px 22px;
@@ -265,63 +262,63 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>مشروع Big Data — إدارة الكتب</h1>
-        <p class="sub">بيدج واحدة مربوطة بـ MongoDB: عرض · إضافة · تعديل · مسح</p>
+        <h1>Big Data Project - Book Manager</h1>
+        <p class="sub">One page connected to MongoDB: read, create, update and delete</p>
       </div>
-      <div class="badge" id="countBadge">الكتب: 0</div>
+      <div class="badge" id="countBadge">Books: 0</div>
     </header>
 
-    <!-- ============ الفورم: إضافة / تعديل ============ -->
+    <!-- ============ Form: create / update ============ -->
     <section class="card">
-      <h2 id="formTitle">إضافة كتاب جديد</h2>
+      <h2 id="formTitle">Add a new book</h2>
       <div class="editing-note" id="editingNote">
-        انت في وضع التعديل — غيّر اللي تحبه واضغط «حفظ التعديل».
+        You are editing an existing book. Change what you need and press "Save changes".
       </div>
 
       <form id="bookForm" autocomplete="off">
         <div class="grid">
           <div>
-            <label for="title">العنوان *</label>
-            <input type="text" id="title" name="title" required placeholder="مثال: مقدمة في علم البيانات" />
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" required placeholder="e.g. Introduction to Big Data" />
           </div>
           <div>
-            <label for="author">المؤلف *</label>
-            <input type="text" id="author" name="author" required placeholder="اسم المؤلف" />
+            <label for="author">Author *</label>
+            <input type="text" id="author" name="author" required placeholder="Author name" />
           </div>
           <div>
-            <label for="publisher">الناشر</label>
-            <input type="text" id="publisher" name="publisher" placeholder="دار النشر" />
+            <label for="publisher">Publisher</label>
+            <input type="text" id="publisher" name="publisher" placeholder="Publisher name" />
           </div>
           <div>
-            <label for="category">التصنيف</label>
-            <input type="text" id="category" name="category" placeholder="مثال: قواعد بيانات" />
+            <label for="category">Category</label>
+            <input type="text" id="category" name="category" placeholder="e.g. Databases" />
           </div>
           <div>
-            <label for="year">سنة النشر</label>
+            <label for="year">Year</label>
             <input type="number" id="year" name="year" min="1000" max="2100" placeholder="2024" />
           </div>
           <div>
-            <label for="pages">عدد الصفحات</label>
+            <label for="pages">Pages</label>
             <input type="number" id="pages" name="pages" min="1" max="20000" placeholder="250" />
           </div>
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn-primary" id="submitBtn">حفظ الكتاب</button>
-          <button type="button" class="btn-ghost" id="cancelBtn" style="display:none">إلغاء التعديل</button>
+          <button type="submit" class="btn-primary" id="submitBtn">Save book</button>
+          <button type="button" class="btn-ghost" id="cancelBtn" style="display:none">Cancel edit</button>
         </div>
       </form>
 
-      <p class="hint">الحقول اللي عليها * إجبارية. الباقي اختياري.</p>
+      <p class="hint">Fields marked * are required. The rest are optional.</p>
     </section>
 
-    <!-- ============ الجدول: عرض الكتب ============ -->
+    <!-- ============ Table: read ============ -->
     <section class="card">
-      <h2>الكتب في الداتابيز</h2>
+      <h2>Books in the database</h2>
 
       <div class="toolbar">
-        <input type="search" id="searchInput" placeholder="ابحث بالعنوان أو المؤلف أو الناشر أو التصنيف..." />
-        <button type="button" class="btn-ghost" id="refreshBtn">تحديث</button>
+        <input type="search" id="searchInput" placeholder="Search by title, author, publisher or category..." />
+        <button type="button" class="btn-ghost" id="refreshBtn">Refresh</button>
       </div>
 
       <div class="table-wrap">
@@ -329,17 +326,17 @@
           <thead>
             <tr>
               <th>#</th>
-              <th>العنوان</th>
-              <th>المؤلف</th>
-              <th>الناشر</th>
-              <th>السنة</th>
-              <th>الصفحات</th>
-              <th>التصنيف</th>
-              <th>إجراءات</th>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Publisher</th>
+              <th>Year</th>
+              <th>Pages</th>
+              <th>Category</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="booksBody">
-            <tr><td colspan="8" class="empty">بنحمّل البيانات...</td></tr>
+            <tr><td colspan="8" class="empty">Loading books...</td></tr>
           </tbody>
         </table>
       </div>
@@ -350,7 +347,7 @@
 
   <script>
     // ==========================================================
-    //  الجزء ده بيكلم السيرفر (نفس الدومين) عن طريق fetch
+    //  This part talks to the server (same origin) with fetch:
     //  GET    /api/books
     //  POST   /api/books
     //  PATCH  /api/books/:id
@@ -373,7 +370,7 @@
     let editingId = null;
     let toastTimer = null;
 
-    // ---------- أدوات مساعدة ----------
+    // ---------- helpers ----------
     function escapeHtml(value) {
       if (value === null || value === undefined) return '';
       return String(value)
@@ -393,20 +390,20 @@
       }, 3200);
     }
 
-    // بيرجّع رسالة الإيرور الجاية من السيرفر
+    // Turn the server error response into one readable message
     async function readError(response) {
       try {
         const data = await response.json();
         if (Array.isArray(data.details) && data.details.length) {
-          return data.error + ' — ' + data.details.join(' · ');
+          return data.error + ' - ' + data.details.join(' · ');
         }
-        return data.error || 'حصل خطأ غير متوقع';
+        return data.error || 'Something went wrong';
       } catch (e) {
-        return 'حصل خطأ غير متوقع (HTTP ' + response.status + ')';
+        return 'Something went wrong (HTTP ' + response.status + ')';
       }
     }
 
-    // ---------- عرض الكتب (GET) ----------
+    // ---------- read (GET) ----------
     async function loadBooks() {
       const q = searchInput.value.trim();
       const url = q ? API + '?q=' + encodeURIComponent(q) : API;
@@ -421,7 +418,7 @@
         renderBooks();
       } catch (err) {
         tbody.innerHTML =
-          '<tr><td colspan="8" class="empty">مش قادر أجيب البيانات: ' +
+          '<tr><td colspan="8" class="empty">Could not load data: ' +
           escapeHtml(err.message) +
           '</td></tr>';
         showToast(err.message, 'err');
@@ -429,11 +426,11 @@
     }
 
     function renderBooks() {
-      countBadge.textContent = 'الكتب: ' + books.length;
+      countBadge.textContent = 'Books: ' + books.length;
 
       if (!books.length) {
         tbody.innerHTML =
-          '<tr><td colspan="8" class="empty">مفيش كتب هنا. ضيف أول كتاب من الفورم اللي فوق.</td></tr>';
+          '<tr><td colspan="8" class="empty">No books here yet. Add the first one using the form above.</td></tr>';
         return;
       }
 
@@ -444,13 +441,13 @@
             '<td>' + (index + 1) + '</td>' +
             '<td>' + escapeHtml(book.title) + '</td>' +
             '<td>' + escapeHtml(book.author) + '</td>' +
-            '<td>' + escapeHtml(book.publisher || '—') + '</td>' +
-            '<td>' + escapeHtml(book.year || '—') + '</td>' +
-            '<td>' + escapeHtml(book.pages || '—') + '</td>' +
-            '<td>' + escapeHtml(book.category || '—') + '</td>' +
+            '<td>' + escapeHtml(book.publisher || '-') + '</td>' +
+            '<td>' + escapeHtml(book.year || '-') + '</td>' +
+            '<td>' + escapeHtml(book.pages || '-') + '</td>' +
+            '<td>' + escapeHtml(book.category || '-') + '</td>' +
             '<td><div class="actions">' +
-            '<button type="button" class="btn-edit btn-small" data-action="edit" data-id="' + book._id + '">تعديل</button>' +
-            '<button type="button" class="btn-delete btn-small" data-action="delete" data-id="' + book._id + '">مسح</button>' +
+            '<button type="button" class="btn-edit btn-small" data-action="edit" data-id="' + book._id + '">Edit</button>' +
+            '<button type="button" class="btn-delete btn-small" data-action="delete" data-id="' + book._id + '">Delete</button>' +
             '</div></td>' +
             '</tr>'
           );
@@ -458,7 +455,7 @@
         .join('');
     }
 
-    // ---------- إضافة (POST) أو تعديل (PATCH) ----------
+    // ---------- create (POST) or update (PATCH) ----------
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
 
@@ -471,7 +468,7 @@
         pages: document.getElementById('pages').value.trim(),
       };
 
-      // بنشيل الحقول الفاضية عشان السيرفر ميرفضهاش
+      // Drop empty fields so the server does not reject them
       Object.keys(payload).forEach((key) => {
         if (payload[key] === '') delete payload[key];
       });
@@ -493,7 +490,7 @@
           throw new Error(await readError(response));
         }
 
-        showToast(isEdit ? 'تم تعديل الكتاب بنجاح' : 'تم إضافة الكتاب بنجاح', 'ok');
+        showToast(isEdit ? 'Book updated' : 'Book added', 'ok');
         resetForm();
         await loadBooks();
       } catch (err) {
@@ -503,7 +500,7 @@
       }
     });
 
-    // ---------- أزرار الجدول: تعديل / مسح ----------
+    // ---------- table buttons: edit / delete ----------
     tbody.addEventListener('click', async (event) => {
       const button = event.target.closest('button[data-action]');
       if (!button) return;
@@ -529,8 +526,8 @@
       document.getElementById('year').value = book.year || '';
       document.getElementById('pages').value = book.pages || '';
 
-      formTitle.textContent = 'تعديل الكتاب: ' + book.title;
-      submitBtn.textContent = 'حفظ التعديل';
+      formTitle.textContent = 'Editing: ' + book.title;
+      submitBtn.textContent = 'Save changes';
       cancelBtn.style.display = 'inline-block';
       editingNote.classList.add('show');
 
@@ -541,24 +538,24 @@
     function resetForm() {
       editingId = null;
       form.reset();
-      formTitle.textContent = 'إضافة كتاب جديد';
-      submitBtn.textContent = 'حفظ الكتاب';
+      formTitle.textContent = 'Add a new book';
+      submitBtn.textContent = 'Save book';
       cancelBtn.style.display = 'none';
       editingNote.classList.remove('show');
     }
 
     async function deleteBook(id) {
       const book = books.find((item) => item._id === id);
-      const name = book ? book.title : 'الكتاب';
+      const name = book ? book.title : 'this book';
 
-      if (!window.confirm('متأكد إنك عايز تمسح: ' + name + '؟')) return;
+      if (!window.confirm('Delete "' + name + '"? This cannot be undone.')) return;
 
       try {
         const response = await fetch(API + '/' + id, { method: 'DELETE' });
         if (!response.ok) {
           throw new Error(await readError(response));
         }
-        showToast('تم مسح الكتاب', 'ok');
+        showToast('Book deleted', 'ok');
         if (editingId === id) resetForm();
         await loadBooks();
       } catch (err) {
@@ -566,7 +563,7 @@
       }
     }
 
-    // ---------- أزرار تانية ----------
+    // ---------- other buttons ----------
     cancelBtn.addEventListener('click', resetForm);
     document.getElementById('refreshBtn').addEventListener('click', loadBooks);
 
@@ -576,7 +573,7 @@
       searchTimer = setTimeout(loadBooks, 300);
     });
 
-    // أول ما الصفحة تفتح
+    // First load when the page opens
     loadBooks();
   </script>
 </body>

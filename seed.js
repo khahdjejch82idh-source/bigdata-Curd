@@ -1,7 +1,7 @@
 // ============================================================
-//  seed.js — إدخال بيانات مبدئية في الداتابيز (Task 1)
-//  التشغيل:  npm run seed
-//  ⚠️ بينضّف كولكشن الكتب الأول وبعدين يدخل البيانات من جديد
+//  seed.js - insert starter data into the database (Task 1)
+//  Run:  npm run seed
+//  Note: clears the books collection first, then inserts fresh data
 // ============================================================
 
 require('dotenv').config();
@@ -10,52 +10,52 @@ const { connectToDatabase, getBooksCollection, closeDatabase } = require('./db')
 
 const seedBooks = [
   {
-    title: 'الأم تسأل وطبيب الأطفال تجيب',
-    author: 'وفاء محمد',
-    publisher: 'دار المعارف',
-    category: 'صحة الطفل',
-    year: 2015,
-    pages: 180,
-  },
-  {
-    title: 'الشعب المصري في أمثاله العامية',
-    author: 'إبراهيم أحمد شعلان',
-    publisher: 'الهيئة العامة للكتاب، القاهرة',
-    category: 'الأمثال العامية',
-    year: 1987,
-    pages: 287,
-  },
-  {
-    title: 'محمد الفاتح وعوامل النهضة في عصره',
-    author: 'علي محمد علي الصلابي',
-    publisher: 'مكتبة الإيمان، المنصورة',
-    category: 'التاريخ الإسلامي',
-    year: 1997,
-    pages: 195,
-  },
-  {
-    title: 'مقدمة في علم البيانات الضخمة',
-    author: 'محمد سعيد',
-    publisher: 'دار النشر الجامعي',
+    title: 'Introduction to Big Data',
+    author: 'Mohamed Saeed',
+    publisher: 'University Press',
     category: 'Big Data',
     year: 2022,
     pages: 320,
   },
   {
-    title: 'قواعد البيانات من البداية',
-    author: 'أحمد فتحي',
-    publisher: 'مكتبة الأنجلو المصرية',
-    category: 'قواعد بيانات',
+    title: 'Database Systems: From Basics to Practice',
+    author: 'Ahmed Fathy',
+    publisher: 'Anglo Egyptian Bookshop',
+    category: 'Databases',
     year: 2021,
     pages: 410,
   },
   {
-    title: 'Node.js و Express في تطبيقات الويب',
-    author: 'سارة عبد الله',
-    publisher: 'دار الكتب العلمية',
-    category: 'تطوير الويب',
+    title: 'Node.js and Express for Web Applications',
+    author: 'Sara Abdallah',
+    publisher: 'Academic Books',
+    category: 'Web Development',
     year: 2023,
     pages: 260,
+  },
+  {
+    title: 'Designing Data-Intensive Applications',
+    author: 'Martin Kleppmann',
+    publisher: "O'Reilly Media",
+    category: 'Distributed Systems',
+    year: 2017,
+    pages: 616,
+  },
+  {
+    title: 'MongoDB: The Definitive Guide',
+    author: 'Shannon Bradshaw',
+    publisher: "O'Reilly Media",
+    category: 'Databases',
+    year: 2019,
+    pages: 514,
+  },
+  {
+    title: 'The Pragmatic Programmer',
+    author: 'Andrew Hunt and David Thomas',
+    publisher: 'Addison-Wesley',
+    category: 'Software Engineering',
+    year: 1999,
+    pages: 352,
   },
 ];
 
@@ -64,22 +64,22 @@ async function seed() {
 
   const books = getBooksCollection();
   const removed = await books.deleteMany({});
-  console.log(`🧹 اتمسح ${removed.deletedCount} كتاب قديم`);
+  console.log(`Removed ${removed.deletedCount} old book(s)`);
 
   const now = new Date();
   const docs = seedBooks.map((book) => ({ ...book, createdAt: now, updatedAt: now }));
 
   const result = await books.insertMany(docs);
-  console.log(`✅ تم إدخال ${result.insertedCount} كتاب في كولكشن "${books.collectionName}"`);
+  console.log(`Inserted ${result.insertedCount} books into collection "${books.collectionName}"`);
 
   const total = await books.countDocuments();
-  console.log(`📚 إجمالي الكتب دلوقتي: ${total}`);
+  console.log(`Total books now: ${total}`);
 
   await closeDatabase();
 }
 
 seed().catch(async (err) => {
-  console.error('❌ فشل إدخال البيانات:', err.message);
+  console.error('Seeding failed:', err.message);
   await closeDatabase();
   process.exit(1);
 });
