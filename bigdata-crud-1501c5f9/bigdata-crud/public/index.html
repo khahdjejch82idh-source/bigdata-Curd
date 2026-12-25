@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Data Project - Book Manager (CRUD)</title>
+  <style>
+    :root {
+      --bg: #f4f1ec;
+      --card: #ffffff;
+      --ink: #1f2430;
+      --muted: #6b7280;
+      --line: #e3ded6;
+      --brand: #2f6f5e;
+      --brand-dark: #245648;
+      --danger: #b3392f;
+      --danger-soft: #fdecea;
+      --ok: #1f7a4d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      margin: 0 0 4px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .badge {
+      background: var(--brand);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(31, 36, 48, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin: 0 0 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+      font-size: 1rem;
+      background: #fdfcfb;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+      border-color: var(--brand);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      padding: 10px 20px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { background: #f2efea; }
+
+    .btn-small {
+      padding: 6px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-edit {
+      background: #eef3f9;
+      color: #2b5b8a;
+      border-color: #d9e4f0;
+    }
+
+    .btn-delete {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #f6d5d1;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .toolbar input[type="search"] { flex: 1 1 260px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.97rem;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f7f4ef;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fbf9f6; }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty {
+      padding: 30px 10px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 24px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: #fff;
+      background: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, bottom 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .toast.show { opacity: 1; bottom: 34px; }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--danger); }
+
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 12px 0 0;
+    }
+
+    .editing-note {
+      display: none;
+      background: #fff8e6;
+      border: 1px solid #f0e0b0;
+      color: #7a5b12;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .editing-note.show { display: block; }
+
+    @media (max-width: 560px) {
+      body { font-size: 16px; }
+      h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Big Data Project - Book Manager</h1>
+        <p class="sub">One page connected to MongoDB: read, create, update and delete</p>
+      </div>
+      <div class="badge" id="countBadge">Books: 0</div>
+    </header>
+
+    <!-- ============ Form: create / update ============ -->
+    <section class="card">
+      <h2 id="formTitle">Add a new book</h2>
+      <div class="editing-note" id="editingNote">
+        You are editing an existing book. Change what you need and press "Save changes".
+      </div>
+
+      <form id="bookForm" autocomplete="off">
+        <div class="grid">
+          <div>
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" required placeholder="e.g. Introduction to Big Data" />
+          </div>
+          <div>
+            <label for="author">Author *</label>
+            <input type="text" id="author" name="author" required placeholder="Author name" />
+          </div>
+          <div>
+            <label for="publisher">Publisher</label>
+            <input type="text" id="publisher" name="publisher" placeholder="Publisher name" />
+          </div>
+          <div>
+            <label for="category">Category</label>
+            <input type="text" id="category" name="category" placeholder="e.g. Databases" />
+          </div>
+          <div>
+            <label for="year">Year</label>
+            <input type="number" id="year" name="year" min="1000" max="2100" placeholder="2024" />
+          </div>
+          <div>
+            <label for="pages">Pages</label>
+            <input type="number" id="pages" name="pages" min="1" max="20000" placeholder="250" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="submitBtn">Save book</button>
+          <button type="button" class="btn-ghost" id="cancelBtn" style="display:none">Cancel edit</button>
+        </div>
+      </form>
+
+      <p class="hint">Fields marked * are required. The rest are optional.</p>
+    </section>
+
+    <!-- ============ Table: read ============ -->
+    <section class="card">
+      <h2>Books in the database</h2>
+
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="Search by title, author, publisher or category..." />
+        <button type="button" class="btn-ghost" id="refreshBtn">Refresh</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Author</th>
+              <th>Publisher</th>
+              <th>Year</th>
+              <th>Pages</th>
+              <th>Category</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="booksBody">
+            <tr><td colspan="8" class="empty">Loading books...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==========================================================
+    //  This part talks to the server (same origin) with fetch:
+    //  GET    /api/books
+    //  POST   /api/books
+    //  PATCH  /api/books/:id
+    //  DELETE /api/books/:id
+    // ==========================================================
+
+    const API = '/api/books';
+
+    const form = document.getElementById('bookForm');
+    const formTitle = document.getElementById('formTitle');
+    const editingNote = document.getElementById('editingNote');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const tbody = document.getElementById('booksBody');
+    const countBadge = document.getElementById('countBadge');
+    const toast = document.getElementById('toast');
+    const searchInput = document.getElementById('searchInput');
+
+    let books = [];
+    let editingId = null;
+    let toastTimer = null;
+
+    // ---------- helpers ----------
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'ok') {
+      toast.textContent = message;
+      toast.className = 'toast show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.className = 'toast ' + type;
+      }, 3200);
+    }
+
+    // Turn the server error response into one readable message
+    async function readError(response) {
+      try {
+        const data = await response.json();
+        if (Array.isArray(data.details) && data.details.length) {
+          return data.error + ' - ' + data.details.join(' · ');
+        }
+        return data.error || 'Something went wrong';
+      } catch (e) {
+        return 'Something went wrong (HTTP ' + response.status + ')';
+      }
+    }
+
+    // ---------- read (GET) ----------
+    async function loadBooks() {
+      const q = searchInput.value.trim();
+      const url = q ? API + '?q=' + encodeURIComponent(q) : API;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+        const data = await response.json();
+        books = data.books || [];
+        renderBooks();
+      } catch (err) {
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="empty">Could not load data: ' +
+          escapeHtml(err.message) +
+          '</td></tr>';
+        showToast(err.message, 'err');
+      }
+    }
+
+    function renderBooks() {
+      countBadge.textContent = 'Books: ' + books.length;
+
+      if (!books.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="empty">No books here yet. Add the first one using the form above.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = books
+        .map((book, index) => {
+          return (
+            '<tr>' +
+            '<td>' + (index + 1) + '</td>' +
+            '<td>' + escapeHtml(book.title) + '</td>' +
+            '<td>' + escapeHtml(book.author) + '</td>' +
+            '<td>' + escapeHtml(book.publisher || '-') + '</td>' +
+            '<td>' + escapeHtml(book.year || '-') + '</td>' +
+            '<td>' + escapeHtml(book.pages || '-') + '</td>' +
+            '<td>' + escapeHtml(book.category || '-') + '</td>' +
+            '<td><div class="actions">' +
+            '<button type="button" class="btn-edit btn-small" data-action="edit" data-id="' + book._id + '">Edit</button>' +
+            '<button type="button" class="btn-delete btn-small" data-action="delete" data-id="' + book._id + '">Delete</button>' +
+            '</div></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+    }
+
+    // ---------- create (POST) or update (PATCH) ----------
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        author: document.getElementById('author').value.trim(),
+        publisher: document.getElementById('publisher').value.trim(),
+        category: document.getElementById('category').value.trim(),
+        year: document.getElementById('year').value.trim(),
+        pages: document.getElementById('pages').value.trim(),
+      };
+
+      // Drop empty fields so the server does not reject them
+      Object.keys(payload).forEach((key) => {
+        if (payload[key] === '') delete payload[key];
+      });
+
+      const isEdit = Boolean(editingId);
+      const url = isEdit ? API + '/' + editingId : API;
+      const method = isEdit ? 'PATCH' : 'POST';
+
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch(url, {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+
+        showToast(isEdit ? 'Book updated' : 'Book added', 'ok');
+        resetForm();
+        await loadBooks();
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // ---------- table buttons: edit / delete ----------
+    tbody.addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+
+      const id = button.getAttribute('data-id');
+
+      if (button.getAttribute('data-action') === 'edit') {
+        startEdit(id);
+      } else {
+        await deleteBook(id);
+      }
+    });
+
+    function startEdit(id) {
+      const book = books.find((item) => item._id === id);
+      if (!book) return;
+
+      editingId = id;
+      document.getElementById('title').value = book.title || '';
+      document.getElementById('author').value = book.author || '';
+      document.getElementById('publisher').value = book.publisher || '';
+      document.getElementById('category').value = book.category || '';
+      document.getElementById('year').value = book.year || '';
+      document.getElementById('pages').value = book.pages || '';
+
+      formTitle.textContent = 'Editing: ' + book.title;
+      submitBtn.textContent = 'Save changes';
+      cancelBtn.style.display = 'inline-block';
+      editingNote.classList.add('show');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('title').focus();
+    }
+
+    function resetForm() {
+      editingId = null;
+      form.reset();
+      formTitle.textContent = 'Add a new book';
+      submitBtn.textContent = 'Save book';
+      cancelBtn.style.display = 'none';
+      editingNote.classList.remove('show');
+    }
+
+    async function deleteBook(id) {
+      const book = books.find((item) => item._id === id);
+      const name = book ? book.title : 'this book';
+
+      if (!window.confirm('Delete "' + name + '"? This cannot be undone.')) return;
+
+      try {
+        const response = await fetch(API + '/' + id, { method: 'DELETE' });
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+        showToast('Book deleted', 'ok');
+        if (editingId === id) resetForm();
+        await loadBooks();
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    }
+
+    // ---------- other buttons ----------
+    cancelBtn.addEventListener('click', resetForm);
+    document.getElementById('refreshBtn').addEventListener('click', loadBooks);
+
+    let searchTimer = null;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadBooks, 300);
+    });
+
+    // First load when the page opens
+    loadBooks();
+  </script>
+</body>
+</html>
