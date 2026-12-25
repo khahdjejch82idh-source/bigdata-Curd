@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشروع Big Data — إدارة الكتب (CRUD)</title>
+  <style>
+    :root {
+      --bg: #f4f1ec;
+      --card: #ffffff;
+      --ink: #1f2430;
+      --muted: #6b7280;
+      --line: #e3ded6;
+      --brand: #2f6f5e;
+      --brand-dark: #245648;
+      --danger: #b3392f;
+      --danger-soft: #fdecea;
+      --ok-soft: #e8f5ee;
+      --ok: #1f7a4d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Tahoma", "Cairo", "Noto Naskh Arabic", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      margin: 0 0 4px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .badge {
+      background: var(--brand);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(31, 36, 48, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin: 0 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+      font-size: 1rem;
+      background: #fdfcfb;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+      border-color: var(--brand);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      padding: 10px 20px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--brand-dark); }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { background: #f2efea; }
+
+    .btn-small {
+      padding: 6px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-edit {
+      background: #eef3f9;
+      color: #2b5b8a;
+      border-color: #d9e4f0;
+    }
+
+    .btn-delete {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #f6d5d1;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .toolbar input[type="search"] { flex: 1 1 260px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.97rem;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f7f4ef;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fbf9f6; }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty {
+      padding: 30px 10px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      inset-inline-start: 50%;
+      transform: translateX(-50%);
+      bottom: 24px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: #fff;
+      background: var(--ink);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, bottom 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .toast.show { opacity: 1; bottom: 34px; }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--danger); }
+
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 12px 0 0;
+    }
+
+    .editing-note {
+      display: none;
+      background: #fff8e6;
+      border: 1px solid #f0e0b0;
+      color: #7a5b12;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .editing-note.show { display: block; }
+
+    @media (max-width: 560px) {
+      body { font-size: 16px; }
+      h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>مشروع Big Data — إدارة الكتب</h1>
+        <p class="sub">بيدج واحدة مربوطة بـ MongoDB: عرض · إضافة · تعديل · مسح</p>
+      </div>
+      <div class="badge" id="countBadge">الكتب: 0</div>
+    </header>
+
+    <!-- ============ الفورم: إضافة / تعديل ============ -->
+    <section class="card">
+      <h2 id="formTitle">إضافة كتاب جديد</h2>
+      <div class="editing-note" id="editingNote">
+        انت في وضع التعديل — غيّر اللي تحبه واضغط «حفظ التعديل».
+      </div>
+
+      <form id="bookForm" autocomplete="off">
+        <div class="grid">
+          <div>
+            <label for="title">العنوان *</label>
+            <input type="text" id="title" name="title" required placeholder="مثال: مقدمة في علم البيانات" />
+          </div>
+          <div>
+            <label for="author">المؤلف *</label>
+            <input type="text" id="author" name="author" required placeholder="اسم المؤلف" />
+          </div>
+          <div>
+            <label for="publisher">الناشر</label>
+            <input type="text" id="publisher" name="publisher" placeholder="دار النشر" />
+          </div>
+          <div>
+            <label for="category">التصنيف</label>
+            <input type="text" id="category" name="category" placeholder="مثال: قواعد بيانات" />
+          </div>
+          <div>
+            <label for="year">سنة النشر</label>
+            <input type="number" id="year" name="year" min="1000" max="2100" placeholder="2024" />
+          </div>
+          <div>
+            <label for="pages">عدد الصفحات</label>
+            <input type="number" id="pages" name="pages" min="1" max="20000" placeholder="250" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="submitBtn">حفظ الكتاب</button>
+          <button type="button" class="btn-ghost" id="cancelBtn" style="display:none">إلغاء التعديل</button>
+        </div>
+      </form>
+
+      <p class="hint">الحقول اللي عليها * إجبارية. الباقي اختياري.</p>
+    </section>
+
+    <!-- ============ الجدول: عرض الكتب ============ -->
+    <section class="card">
+      <h2>الكتب في الداتابيز</h2>
+
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="ابحث بالعنوان أو المؤلف أو الناشر أو التصنيف..." />
+        <button type="button" class="btn-ghost" id="refreshBtn">تحديث</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>العنوان</th>
+              <th>المؤلف</th>
+              <th>الناشر</th>
+              <th>السنة</th>
+              <th>الصفحات</th>
+              <th>التصنيف</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="booksBody">
+            <tr><td colspan="8" class="empty">بنحمّل البيانات...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==========================================================
+    //  الجزء ده بيكلم السيرفر (نفس الدومين) عن طريق fetch
+    //  GET    /api/books
+    //  POST   /api/books
+    //  PATCH  /api/books/:id
+    //  DELETE /api/books/:id
+    // ==========================================================
+
+    const API = '/api/books';
+
+    const form = document.getElementById('bookForm');
+    const formTitle = document.getElementById('formTitle');
+    const editingNote = document.getElementById('editingNote');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const tbody = document.getElementById('booksBody');
+    const countBadge = document.getElementById('countBadge');
+    const toast = document.getElementById('toast');
+    const searchInput = document.getElementById('searchInput');
+
+    let books = [];
+    let editingId = null;
+    let toastTimer = null;
+
+    // ---------- أدوات مساعدة ----------
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'ok') {
+      toast.textContent = message;
+      toast.className = 'toast show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.className = 'toast ' + type;
+      }, 3200);
+    }
+
+    // بيرجّع رسالة الإيرور الجاية من السيرفر
+    async function readError(response) {
+      try {
+        const data = await response.json();
+        if (Array.isArray(data.details) && data.details.length) {
+          return data.error + ' — ' + data.details.join(' · ');
+        }
+        return data.error || 'حصل خطأ غير متوقع';
+      } catch (e) {
+        return 'حصل خطأ غير متوقع (HTTP ' + response.status + ')';
+      }
+    }
+
+    // ---------- عرض الكتب (GET) ----------
+    async function loadBooks() {
+      const q = searchInput.value.trim();
+      const url = q ? API + '?q=' + encodeURIComponent(q) : API;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+        const data = await response.json();
+        books = data.books || [];
+        renderBooks();
+      } catch (err) {
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="empty">مش قادر أجيب البيانات: ' +
+          escapeHtml(err.message) +
+          '</td></tr>';
+        showToast(err.message, 'err');
+      }
+    }
+
+    function renderBooks() {
+      countBadge.textContent = 'الكتب: ' + books.length;
+
+      if (!books.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="8" class="empty">مفيش كتب هنا. ضيف أول كتاب من الفورم اللي فوق.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = books
+        .map((book, index) => {
+          return (
+            '<tr>' +
+            '<td>' + (index + 1) + '</td>' +
+            '<td>' + escapeHtml(book.title) + '</td>' +
+            '<td>' + escapeHtml(book.author) + '</td>' +
+            '<td>' + escapeHtml(book.publisher || '—') + '</td>' +
+            '<td>' + escapeHtml(book.year || '—') + '</td>' +
+            '<td>' + escapeHtml(book.pages || '—') + '</td>' +
+            '<td>' + escapeHtml(book.category || '—') + '</td>' +
+            '<td><div class="actions">' +
+            '<button type="button" class="btn-edit btn-small" data-action="edit" data-id="' + book._id + '">تعديل</button>' +
+            '<button type="button" class="btn-delete btn-small" data-action="delete" data-id="' + book._id + '">مسح</button>' +
+            '</div></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+    }
+
+    // ---------- إضافة (POST) أو تعديل (PATCH) ----------
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        author: document.getElementById('author').value.trim(),
+        publisher: document.getElementById('publisher').value.trim(),
+        category: document.getElementById('category').value.trim(),
+        year: document.getElementById('year').value.trim(),
+        pages: document.getElementById('pages').value.trim(),
+      };
+
+      // بنشيل الحقول الفاضية عشان السيرفر ميرفضهاش
+      Object.keys(payload).forEach((key) => {
+        if (payload[key] === '') delete payload[key];
+      });
+
+      const isEdit = Boolean(editingId);
+      const url = isEdit ? API + '/' + editingId : API;
+      const method = isEdit ? 'PATCH' : 'POST';
+
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch(url, {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+
+        showToast(isEdit ? 'تم تعديل الكتاب بنجاح' : 'تم إضافة الكتاب بنجاح', 'ok');
+        resetForm();
+        await loadBooks();
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // ---------- أزرار الجدول: تعديل / مسح ----------
+    tbody.addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+
+      const id = button.getAttribute('data-id');
+
+      if (button.getAttribute('data-action') === 'edit') {
+        startEdit(id);
+      } else {
+        await deleteBook(id);
+      }
+    });
+
+    function startEdit(id) {
+      const book = books.find((item) => item._id === id);
+      if (!book) return;
+
+      editingId = id;
+      document.getElementById('title').value = book.title || '';
+      document.getElementById('author').value = book.author || '';
+      document.getElementById('publisher').value = book.publisher || '';
+      document.getElementById('category').value = book.category || '';
+      document.getElementById('year').value = book.year || '';
+      document.getElementById('pages').value = book.pages || '';
+
+      formTitle.textContent = 'تعديل الكتاب: ' + book.title;
+      submitBtn.textContent = 'حفظ التعديل';
+      cancelBtn.style.display = 'inline-block';
+      editingNote.classList.add('show');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('title').focus();
+    }
+
+    function resetForm() {
+      editingId = null;
+      form.reset();
+      formTitle.textContent = 'إضافة كتاب جديد';
+      submitBtn.textContent = 'حفظ الكتاب';
+      cancelBtn.style.display = 'none';
+      editingNote.classList.remove('show');
+    }
+
+    async function deleteBook(id) {
+      const book = books.find((item) => item._id === id);
+      const name = book ? book.title : 'الكتاب';
+
+      if (!window.confirm('متأكد إنك عايز تمسح: ' + name + '؟')) return;
+
+      try {
+        const response = await fetch(API + '/' + id, { method: 'DELETE' });
+        if (!response.ok) {
+          throw new Error(await readError(response));
+        }
+        showToast('تم مسح الكتاب', 'ok');
+        if (editingId === id) resetForm();
+        await loadBooks();
+      } catch (err) {
+        showToast(err.message, 'err');
+      }
+    }
+
+    // ---------- أزرار تانية ----------
+    cancelBtn.addEventListener('click', resetForm);
+    document.getElementById('refreshBtn').addEventListener('click', loadBooks);
+
+    let searchTimer = null;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadBooks, 300);
+    });
+
+    // أول ما الصفحة تفتح
+    loadBooks();
+  </script>
+</body>
+</html>
